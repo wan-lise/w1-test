@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>测测你的灵魂天气</title>
+    <style>
+        /* --- 视觉设计 --- */
+        :root {
+            --primary: #6c5ce7; /* 主色调：梦幻紫 */
+            --bg: #fdfbf7;      /* 背景色：米白 */
+            --card: #ffffff;    /* 卡片白 */
+            --text: #2d3436;    /* 文字黑 */
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 400px; /* 模拟手机宽度 */
+            background: var(--card);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        h1 { font-size: 24px; margin-bottom: 10px; color: var(--primary); }
+        h2 { font-size: 20px; margin-bottom: 20px; }
+        p { font-size: 16px; line-height: 1.6; color: #636e72; margin-bottom: 30px; }
+        
+        /* 选项按钮样式 */
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 2px solid #dfe6e9;
+            border-radius: 12px;
+            background: white;
+            font-size: 16px;
+            color: var(--text);
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+        }
+        .option-btn:active, .option-btn:hover {
+            border-color: var(--primary);
+            background-color: #f0f0ff;
+            color: var(--primary);
+        }
+
+        /* 结果页样式 */
+        .result-box { display: none; }
+        .result-tag {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 50px;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        .result-title { font-size: 28px; font-weight: bold; margin-bottom: 15px; }
+        .result-desc { text-align: left; font-size: 15px; background: #f8f9fa; padding: 15px; border-radius: 10px; }
+
+        /* 进度条 */
+        .progress-bar {
+            height: 4px;
+            background: #eee;
+            margin-bottom: 30px;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        /* 隐藏元素 */
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container fade-in" id="quiz-container">
+    <!-- 封面页 -->
+    <div id="cover">
+        <h1>🔮 灵魂天气测试</h1>
+        <p>如果把心比作一片天空，你的世界此刻正在发生什么？<br><br>4个直觉问题，解锁你的“灵魂天气”和隐藏性格底色。</p>
+        <button class="option-btn" style="text-align: center; background: var(--primary); color: white; border: none;" onclick="startQuiz()">开始测试</button>
+    </div>
+
+    <!-- 答题页 -->
+    <div id="question-box" class="hidden">
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        <h2 id="q-text">问题加载中...</h2>
+        <div id="options-area"></div>
+    </div>
+
+    <!-- 结果页 -->
+    <div id="result-box" class="result-box hidden">
+        <span class="result-tag">你的灵魂天气是</span>
+        <div class="result-title" id="r-title"></div>
+        <div class="result-desc" id="r-desc"></div>
+        <button class="option-btn" style="margin-top: 20px; text-align: center;" onclick="location.reload()">再测一次 / 分享给朋友</button>
+    </div>
+</div>
+
+<script>
+    // --- 题目数据 (可以自己修改文字) ---
+    const questions = [
+        {
+            text: "Q1. 周末早晨醒来，窗外下着暴雨，你第一个念头是？",
+            options: [
+                { text: "太棒了，窝被窝刷剧一整天", score: 1 },
+                { text: "糟了，出行计划要泡汤", score: 2 },
+                { text: "听雨声很安心，起床煮咖啡", score: 3 },
+                { text: "想冲出去淋雨，觉得很带感", score: 4 }
+            ]
+        },
+        {
+            text: "Q2. 走进一家陌生的复古书店，你会先走向哪个区域？",
+            options: [
+                { text: "精美画册和周边的艺术区", score: 4 },
+                { text: "逻辑严密的哲学或科普区", score: 2 },
+                { text: "充满幻想的小说或文学区", score: 3 },
+                { text: "门口的畅销书或推荐区", score: 1 }
+            ]
+        },
+        {
+            text: "Q3. 朋友向你倾诉很难过的私事，你第一反应是？",
+            options: [
+                { text: "静静倾听，给TA一个拥抱", score: 3 },
+                { text: "马上分析问题，给解决方案", score: 2 },
+                { text: "讲个笑话带TA吃好吃的", score: 1 },
+                { text: "比对方还生气，想帮TA出头", score: 4 }
+            ]
+        },
+        {
+            text: "Q4. 如果可以拥有一项超能力，你最想要？",
+            options: [
+                { text: "隐身术，想消失就消失", score: 3 },
+                { text: "读心术，看透所有谎言", score: 2 },
+                { text: "飞行术，自由去任何地方", score: 1 },
+                { text: "时间暂停，留住美好瞬间", score: 4 }
+            ]
+        }
+    ];
+
+    // --- 逻辑控制 ---
+    let currentQ = 0;
+    let totalScore = 0;
+
+    function startQuiz() {
+        document.getElementById('cover').classList.add('hidden');
+        document.getElementById('question-box').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[currentQ];
+        document.getElementById('q-text').innerText = q.text;
+        const optsDiv = document.getElementById('options-area');
+        optsDiv.innerHTML = ""; // 清空上一题选项
+        
+        // 更新进度条
+        document.getElementById('progress').style.width = ((currentQ + 1) / questions.length) * 100 + "%";
+
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt.text;
+            btn.onclick = () => nextQuestion(opt.score);
+            optsDiv.appendChild(btn);
+        });
+    }
+
+    function nextQuestion(score) {
+        totalScore += score;
+        currentQ++;
+        if (currentQ < questions.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('question-box').classList.add('hidden');
+        const resBox = document.getElementById('result-box');
+        resBox.classList.remove('hidden');
+        resBox.classList.add('fade-in');
+
+        let title = "";
+        let desc = "";
+
+        // --- 结果判定逻辑 ---
+        if (totalScore <= 7) {
+            title = "🌞 治愈系·晴空暖阳";
+            desc = "你是朋友圈里的气氛组，无论遇到什么困难，总能看到积极的一面。<br><strong>关键词：</strong>温暖、乐天派、小太阳。<br><strong>适合CP：</strong>所有的阴雨天都需要你。";
+        } else if (totalScore <= 10) {
+            title = "❄️ 理智系·极地冰川";
+            desc = "你内心秩序井然，像一座精密的冰川。遇到大事从不慌乱，周围人觉得你非常可靠。<br><strong>关键词：</strong>冷静、高智商、逻辑怪。<br><strong>隐藏特质：</strong>冰山下藏着极深的情感。";
+        } else if (totalScore <= 13) {
+            title = "🌧️ 温柔系·微风细雨";
+            desc = "你的感知力极强，能轻易察觉别人的情绪。你像春天的细雨，润物细无声。<br><strong>关键词：</strong>敏感、共情力强、艺术家。<br><strong>适合CP：</strong>能给你安全感的厚实大地。";
+        } else {
+            title = "⚡ 神秘系·午夜雷暴";
+            desc = "你的性格张力很强，不喜欢被定义和束缚。你就像夏夜的雷暴，充满激情和爆发力。<br><strong>关键词：</strong>独特、爱憎分明、掌控力。<br><strong>隐藏特质：</strong>外表强悍，其实渴望港湾。";
+        }
+
+        document.getElementById('r-title').innerHTML = title;
+        document.getElementById('r-desc').innerHTML = desc;
+    }
+</script>
+</body>
+</html>
